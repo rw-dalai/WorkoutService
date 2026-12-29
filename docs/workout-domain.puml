@@ -1,0 +1,23 @@
+@startuml
+scale 2
+hide empty methods
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 15
+skinparam packagePadding 20
+skinparam shadowing false
+
+package "WorkoutService.Domain" as P_Domain #FFFFFF {
+  class Workout <<Entity>> #E6F3FF {
+    -- Props --
+    +Id: Guid {init}
+    +Title: string {private set}
+    +Done: bool {private set}
+    -- Business Methods --
+    +Rename(title: string)
+    +MarkDone(done: bool)
+    -- Ctor --
+    +Workout(title: string, done: bool)
+  }
+}
+
+@enduml
