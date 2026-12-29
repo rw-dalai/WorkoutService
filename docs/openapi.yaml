@@ -21,9 +21,10 @@ paths:
           content:
             application/json:
               schema:
+                title: List<WorkoutResponse>
                 type: array
                 items:
-                  $ref: "#/components/schemas/Workout"
+                  $ref: "#/components/schemas/WorkoutResponse"
 
     post:
       tags: [Workouts]
@@ -46,9 +47,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Workout"
-        "400":
-          description: the title is too short
+                $ref: "#/components/schemas/WorkoutResponse"
+        "400": { $ref: "#/components/responses/BadRequest", description: invalid request body or field validation error }
+        "404": { $ref: "#/components/responses/NotFound", description: no customer with this id }
+        "409": { $ref: "#/components/responses/Conflict", description: the customer already has a workout with this title }
 
     delete:
       tags: [Workouts]
@@ -66,8 +68,8 @@ paths:
         required: true
         description: the id of the workout
         schema:
-          type: string
-          format: uuid
+          type: integer
+          format: int64
 
     get:
       tags: [Workouts]
@@ -79,9 +81,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Workout"
-        "404":
-          description: there is no workout with this id
+                $ref: "#/components/schemas/WorkoutResponse"
+        "404": { $ref: "#/components/responses/NotFound", description: there is no workout with this id }
 
     put:
       tags: [Workouts]
@@ -99,11 +100,10 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Workout"
-        "400":
-          description: the title is too short
-        "404":
-          description: there is no workout with this id
+                $ref: "#/components/schemas/WorkoutResponse"
+        "400": { $ref: "#/components/responses/BadRequest", description: invalid request body or field validation error }
+        "404": { $ref: "#/components/responses/NotFound", description: there is no workout with this id }
+        "409": { $ref: "#/components/responses/Conflict", description: the customer already has a workout with this title }
 
     delete:
       tags: [Workouts]
@@ -112,30 +112,74 @@ paths:
       responses:
         "204":
           description: deleted, no body
-        "404":
-          description: there is no workout with this id
+        "404": { $ref: "#/components/responses/NotFound", description: there is no workout with this id }
 
 components:
 
+  responses:
+
+    BadRequest:
+      description: the request is invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    NotFound:
+      description: the resource does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+    Conflict:
+      description: the request breaks a business rule
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
   schemas:
 
-    Workout:
+    WorkoutResponse:
+      title: WorkoutResponse
       type: object
       required: [id, title, done]
       properties:
-        id: { type: string, format: uuid }
-        title: { type: string, minLength: 3, examples: [Push Ups] }
+        id: { type: integer, format: int64, examples: [1] }
+        title: { type: string, minLength: 3, maxLength: 100, examples: [Push Ups] }
         done: { type: boolean, examples: [false] }
 
     CreateWorkoutRequest:
+      title: CreateWorkoutRequest
       type: object
+      additionalProperties: false
       required: [title]
       properties:
-        title: { type: string, minLength: 3, examples: [Leg Day] }
+        title: { type: string, minLength: 3, maxLength: 100, description: "Trim leading and trailing whitespace before checking length (3 to 100 UTF-16 code units).", examples: [Leg Day] }
+        customerId: { type: [integer, "null"], format: int64, default: 1, description: "Missing or null selects customer 1." }
 
     UpdateWorkoutRequest:
+      title: UpdateWorkoutRequest
       type: object
+      additionalProperties: false
       required: [title, done]
       properties:
-        title: { type: string, minLength: 3, examples: [Push Ups] }
+        title: { type: string, minLength: 3, maxLength: 100, description: "Trim leading and trailing whitespace before checking length (3 to 100 UTF-16 code units).", examples: [Push Ups] }
         done: { type: boolean, examples: [true] }
+
+    ProblemDetails:
+      title: ProblemDetails
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type: { type: string, format: uri, examples: ["about:blank"] }
+        title: { type: string, examples: ["Bad Request"] }
+        status: { type: integer, examples: [400] }
+        detail: { type: string, examples: ["Validation failed"] }
+        instance: { type: string, format: uri-reference, examples: ["/api/workouts"] }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
