@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\WorkoutService.Domain\WorkoutService.Domain.csproj" />
+    <ProjectReference Include="..\WorkoutService.Infrastructure\WorkoutService.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

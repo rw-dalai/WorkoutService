@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 *.swp
 .idea
 .DS_Store
+
+# SQLite Datenbank der Entwicklung
+workout.db*

@@ -53,7 +53,20 @@ public class Workout : BaseEntity
 
     
     // --- Business Methods ---
-    
+
+    // RELATION: bidirektional, diese Methode pflegt beide Seiten
+    public Schedule AddSchedule(DateOnly date, TimeSlot timeSlot)
+    {
+        var schedule = new Schedule(this, date, timeSlot);
+
+        // RULE: keine überlappenden Termine am selben Tag
+        var overlaps = _schedules.Any(existing => existing.Date == date && existing.TimeSlot.Overlaps(timeSlot));
+        Rules.Require(!overlaps, "Schedule overlaps with an existing schedule");
+
+        _schedules.Add(schedule);
+        return schedule;
+    }
+
     public void Rename(string title)
     {
         Title = CheckedTitle(title);
@@ -68,21 +81,8 @@ public class Workout : BaseEntity
     {
         Priority = priority;
     }
-    
-    // RELATION: bidirektional, diese Methode pflegt beide Seiten
-    public Schedule AddSchedule(DateOnly date, TimeSlot timeSlot)
-    {
-        var schedule = new Schedule(this, date, timeSlot);
 
-        // RULE: keine überlappenden Termine am selben Tag
-        var overlaps = _schedules.Any(existing => existing.Date == date && existing.TimeSlot.Overlaps(timeSlot));
-        Rules.Require(!overlaps, "Schedule overlaps with an existing schedule");
 
-        _schedules.Add(schedule);
-        return schedule;
-    }
-
-    
     // --- Private Helpers ---
     
     private static string CheckedTitle(string title)

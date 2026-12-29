@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="WorkoutService.Api/WorkoutService.Api.csproj" />
   <Project Path="WorkoutService.Domain/WorkoutService.Domain.csproj" />
+  <Project Path="WorkoutService.Infrastructure/WorkoutService.Infrastructure.csproj" />
   <Project Path="WorkoutService.Test/WorkoutService.Test.csproj" />
 </Solution>
