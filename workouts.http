@@ -12,8 +12,7 @@ POST http://localhost:5281/api/workouts
 Content-Type: application/json
 
 {
-  "title": "Leg Day",
-  "customerId": 1
+  "title": "Leg Day"
 }
 
 ### Update workout

@@ -1,5 +1,10 @@
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using WorkoutService.Api.Exceptions;
+using WorkoutService.Api.Normalization;
+using WorkoutService.Api.Services;
 using WorkoutService.Infrastructure;
 
 // ### CREATE WEB BUILDER ###
@@ -7,15 +12,46 @@ var builder = WebApplication.CreateBuilder(args);
 // ##########################
 
 
-// --- Controllers ---
+// --- Controllers & JSON ---
 
-builder.Services.AddControllers();
+builder.Services
+    .AddControllers(options =>
+        options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
+    .ConfigureApiBehaviorOptions(options =>
+        options.InvalidModelStateResponseFactory = GlobalExceptionHandler.InvalidRequest)
+    .AddJsonOptions(options =>
+    {
+        // NORMALIZATION: erst trimmen, dann die DTO-Annotationen prüfen
+        var json = options.JsonSerializerOptions;
+        json.Converters.Add(new TrimmedStringConverter());
+
+        // JSON: unbekannte Felder und falsche Typen ergeben einen 400
+        json.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
+        json.PropertyNameCaseInsensitive = false;
+        json.NumberHandling = JsonNumberHandling.Strict;
+        json.AllowDuplicateProperties = false;
+
+        // JSON: null nur, wo der C# Typ ein Fragezeichen hat, sonst 400
+        json.RespectNullableAnnotations = true;
+    });
+
+
+// --- Error Handling ---
+
+// PROBLEM DETAILS: auch für die Fehler des Frameworks
+builder.Services.AddProblemDetails();
+
+// ERROR: übersetzt die Exceptions der Services und der Domäne in Problem Details
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 
 // --- Application Services ---
 
 // TIME PROVIDER: "heute" im Seed kommt aus diesem Dienst, ein Test kann ihn tauschen
 builder.Services.AddSingleton(TimeProvider.System);
+
+// SERVICE: ein Objekt je Request, wie der DbContext
+builder.Services.AddScoped<WorkoutsService>();
 
 
 // --- Database ---
@@ -60,11 +96,18 @@ using (var scope = app.Services.CreateScope())
     }
 
     // EF CORE: legt alle Tabellen in einer leeren Datenbank an, sonst passiert nichts, synchron wegen UseSeeding
+    // TODO: in Produktion später Migrationen (EF Core Migrations)
     db.Database.EnsureCreated();
 }
 
 
 // --- Middleware Pipeline ---
+
+// ERROR: ruft den GlobalExceptionHandler auf, eine unerwartete Exception wird ein 500, ihr Stack Trace steht nur im Log
+app.UseExceptionHandler();
+
+// PROBLEM DETAILS: 404 und 405 des Routings bekommen einen Body
+app.UseStatusCodePages();
 
 // TODO: app.UseAuthentication();
 // TODO: app.UseAuthorization();
